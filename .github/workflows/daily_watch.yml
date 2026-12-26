@@ -1,0 +1,44 @@
+name: Yuttika Daily Law Amendment Watcher
+
+on:
+  schedule:
+    # ដំណើរការរាល់ថ្ងៃម៉ោង 00:00 UTC (ត្រូវនឹងម៉ោង 07:00 ព្រឹក ម៉ោងកម្ពុជា)
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: daily-watch
+
+jobs:
+  scan-ministries:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+
+      - name: Run ministry law watcher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python backend/watcher.py
+
+      - name: Commit newly detected items
+        run: |
+          git config --local user.email "bot@yuttika.local"
+          git config --local user.name "Yuttika Watcher Bot"
+          git add data/laws_feed.json data/seen_links.json
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: detect new Cambodian law updates"
+            git pull --rebase
+            git push
+          fi

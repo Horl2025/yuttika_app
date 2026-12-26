@@ -1,0 +1,50 @@
+# យុត្តិកា (Yuttika)
+
+ល្បែងសិក្សាច្បាប់កម្ពុជា (Android និង iOS) និងប្រព័ន្ធតាមដានវិសោធនកម្មប្រចាំថ្ងៃ។
+
+## ដំណើរការកម្មវិធី
+
+ត្រូវការ Flutter 3.50 ឡើងទៅ។
+
+```sh
+flutter pub get
+flutter run
+flutter test
+flutter build apk --release
+flutter build appbundle --release
+```
+
+កម្មវិធីទាញទិន្នន័យពី `data/laws_feed.json` ក្នុង Repository `Horl2025/yuttika_app` ដែល**ត្រូវតែជា Public**។
+បើប្រើអាសយដ្ឋានផ្សេង៖ `flutter build apk --dart-define=FEED_URL=https://...`
+
+## ទិន្នន័យច្បាប់
+
+`data/laws_feed.json` ជាប្រភពតែមួយ៖ វាត្រូវបានវេចខ្ចប់ក្នុងកម្មវិធីសម្រាប់ប្រើ Offline និងត្រូវបានទាញយកពេលមានអ៊ីនធឺណិត។
+ពេលកែ ឬបន្ថែមសំណួរ ត្រូវដំឡើង `feed_version` និង `updated_at` ផង។
+
+ប្រព័ន្ធឃ្លាំមើលមិនបង្ហាញច្បាប់ថ្មីដល់អ្នកប្រើដោយខ្លួនឯងទេ។ វាដាក់តំណក្នុង `pending_detected_links`
+ហើយអ្នកត្រូវពិនិត្យ រួចសរសេរចូល `approved_amendments` ឬ `approved_questions`។
+
+## ប្រព័ន្ធឃ្លាំមើល
+
+GitHub Actions ដំណើរការ `backend/watcher.py` រាល់ថ្ងៃម៉ោង 7 ព្រឹក (ម៉ោងកម្ពុជា)។
+បន្ថែម `TELEGRAM_BOT_TOKEN` និង `TELEGRAM_CHAT_ID` ក្នុង Settings > Secrets and variables > Actions ដើម្បីទទួលដំណឹង។
+
+- លើកដំបូង វាកត់ត្រាឯកសារដែលមានស្រាប់ ដោយមិនរាយការណ៍ថាជារបស់ថ្មី។
+- បើគេហទំព័រណារារាំង វាប្រាប់តាម Telegram។ បើពិនិត្យមិនបានទាំងអស់ workflow បង្ហាញថាបរាជ័យ។
+- GitHub បិទ schedule លើ Repository សាធារណៈដែលគ្មានសកម្មភាព 60 ថ្ងៃ។
+
+សាកល្បង៖ `pip install -r backend/requirements.txt && cd backend && python test_watcher.py`
+
+## Supabase (ស្រេចចិត្ត)
+
+`backend/supabase_schema.sql` បង្កើតតារាង និងសិទ្ធិអាន។ កម្មវិធី និង watcher មិនទាន់ប្រើ Supabase ទេ។
+
+## មុនបង្ហោះលើ Google Play
+
+- បង្កើត upload key ហើយកំណត់ `signingConfig` ក្នុង `android/app/build.gradle.kts` (បច្ចុប្បន្នប្រើ debug key ដែល Play មិនទទួល)។
+- ពិនិត្យ `applicationId` (`com.yuttika.yuttika_app`)៖ ក្រោយបង្ហោះហើយ ប្ដូរមិនបានទេ។
+- ប្ដូររូប icon លំនាំដើមរបស់ Flutter។
+- បំពេញ Government Apps Declaration ថាមិនជាប់ពាក់ព័ន្ធនឹងរដ្ឋាភិបាល ហើយដាក់តំណ `.gov.kh` ក្នុងការពិពណ៌នា។
+- ភ្ជាប់ Privacy Policy URL សាធារណៈ បំពេញ Data Safety និង Health Apps Declaration។
+- គណនីផ្ទាល់ខ្លួនដែលបង្កើតក្រោយ 13 វិច្ឆិកា 2023 ត្រូវមានអ្នកសាកល្បងយ៉ាងតិច 12 នាក់ រយៈពេល 14 ថ្ងៃជាប់គ្នា។

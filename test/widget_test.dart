@@ -1,0 +1,122 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yuttika_app/main.dart';
+
+final _bundled = File('data/laws_feed.json').readAsStringSync();
+
+Future<void> _pumpApp(WidgetTester tester, MockClient client) async {
+  tester.view.physicalSize = const Size(360, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await http.runWithClient(() async {
+    await tester.pumpWidget(const YuttikaApp());
+    await tester.pumpAndSettle();
+  }, () => client);
+}
+
+MockClient _offline() =>
+    MockClient((_) async => throw const SocketException('offline'));
+
+String _remoteFeed({required String updatedAt, required String question}) {
+  final feed = jsonDecode(_bundled) as Map<String, dynamic>;
+  final questions = feed['approved_questions'] as List;
+  (questions.first as Map<String, dynamic>)['question'] = question;
+  feed['updated_at'] = updatedAt;
+  feed['feed_version'] = 'remote';
+  return jsonEncode(feed);
+}
+
+void main() {
+  setUpAll(() async {
+    final font = FontLoader('Battambang');
+    for (final weight in ['Regular', 'Bold']) {
+      font.addFont(rootBundle.load('assets/fonts/Battambang-$weight.ttf'));
+    }
+    await font.load();
+  });
+  setUp(() {
+    rootBundle.clear();
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  testWidgets('plays the whole quiz offline and saves the best score', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _offline());
+    final questions = LawFeed.parse(_bundled).questions;
+    expect(questions, hasLength(7));
+    for (final q in questions) {
+      await tester.tap(find.text(q.options[q.answerIndex]));
+      await tester.pumpAndSettle();
+      expect(find.text('✅ ត្រឹមត្រូវ!'), findsOneWidget);
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('អ្នកឆ្លើយត្រូវ 7 / 7 ករណី។'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('yuttika_best_score'), 7);
+  });
+
+  testWidgets('a wrong answer does not score', (tester) async {
+    await _pumpApp(tester, _offline());
+    final q = LawFeed.parse(_bundled).questions.first;
+    await tester.tap(find.text(q.options[0]));
+    await tester.pumpAndSettle();
+    expect(find.text('❌ មិនទាន់ត្រឹមត្រូវទេ'), findsOneWidget);
+    expect(find.textContaining('ពិន្ទុ៖ 0'), findsOneWidget);
+  });
+
+  testWidgets('applies and caches a newer remote feed', (tester) async {
+    final body = _remoteFeed(
+      updatedAt: '2099-01-01T00:00:00Z',
+      question: 'ថ្មី',
+    );
+    await _pumpApp(
+      tester,
+      MockClient((_) async => http.Response.bytes(utf8.encode(body), 200)),
+    );
+    expect(find.text('ថ្មី'), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('yuttika_cached_feed'), body);
+  });
+
+  testWidgets('a broken remote feed keeps the bundled questions', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      MockClient((_) async => http.Response('{"approved_questions": []}', 200)),
+    );
+    final q = LawFeed.parse(_bundled).questions.first;
+    expect(find.text(q.question), findsOneWidget);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('yuttika_cached_feed'), isNull);
+  });
+
+  testWidgets('bundled data beats an older cache', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'yuttika_cached_feed': _remoteFeed(
+        updatedAt: '2020-01-01T00:00:00Z',
+        question: 'ចាស់',
+      ),
+    });
+    await _pumpApp(tester, _offline());
+    expect(find.text('ចាស់'), findsNothing);
+  });
+
+  testWidgets('searches amendments', (tester) async {
+    await _pumpApp(tester, _offline());
+    await tester.tap(find.text('វិសោធនកម្ម'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'មេធាវី');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('មុនវិសោធនកម្ម៖'), findsOneWidget);
+  });
+}

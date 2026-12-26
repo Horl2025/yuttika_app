@@ -55,7 +55,7 @@ void main() {
     for (final q in questions) {
       await tester.tap(find.text(q.options[q.answerIndex]));
       await tester.pumpAndSettle();
-      expect(find.text('✅ ត្រឹមត្រូវ!'), findsOneWidget);
+      expect(find.text('ត្រឹមត្រូវ!'), findsOneWidget);
       await tester.tap(find.byType(FilledButton).first);
       await tester.pumpAndSettle();
     }
@@ -69,7 +69,7 @@ void main() {
     final q = LawFeed.parse(_bundled).questions.first;
     await tester.tap(find.text(q.options[0]));
     await tester.pumpAndSettle();
-    expect(find.text('❌ មិនទាន់ត្រឹមត្រូវទេ'), findsOneWidget);
+    expect(find.text('មិនទាន់ត្រឹមត្រូវទេ'), findsOneWidget);
     expect(find.textContaining('ពិន្ទុ៖ 0'), findsOneWidget);
   });
 
@@ -117,6 +117,6 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'មេធាវី');
     await tester.pumpAndSettle();
-    expect(find.textContaining('មុនវិសោធនកម្ម៖'), findsOneWidget);
+    expect(find.text('មុនវិសោធនកម្ម'), findsOneWidget);
   });
 }

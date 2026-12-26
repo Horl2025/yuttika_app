@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show rootBundle;
@@ -6,6 +7,8 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'theme.dart';
 
 // តំណទៅឯកសារ data/laws_feed.json។ Repository ត្រូវតែជាសាធារណៈ (Public)។
 // អាចប្ដូរពេល build៖ --dart-define=FEED_URL=https://...
@@ -21,9 +24,14 @@ const String kAllCategories = 'ទាំងអស់';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks([
-      'Battambang',
-    ], await rootBundle.loadString('assets/fonts/OFL.txt'));
+    for (final (font, file) in [
+      ('Battambang', 'OFL.txt'),
+      ('Moul', 'OFL-Moul.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks([
+        font,
+      ], await rootBundle.loadString('assets/fonts/$file'));
+    }
   });
   runApp(const YuttikaApp());
 }
@@ -36,12 +44,7 @@ class YuttikaApp extends StatelessWidget {
     return MaterialApp(
       title: 'យុត្តិកា (Yuttika)',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        fontFamily: 'Battambang',
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A56DB)),
-        scaffoldBackgroundColor: const Color(0xFFF3F6FB),
-      ),
+      theme: buildAppTheme(),
       home: const YuttikaHomeShell(),
     );
   }
@@ -228,7 +231,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
   // Quiz state
   String _selectedCategory = kAllCategories;
   int _currentIndex = 0;
-  int _score = 0;
+  final List<bool> _results = []; // ត្រូវ ឬខុស តាមលំដាប់សំណួរ
   int? _pickedOption;
 
   // Search state
@@ -292,7 +295,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
 
   void _resetQuiz() {
     _currentIndex = 0;
-    _score = 0;
+    _results.clear();
     _pickedOption = null;
   }
 
@@ -351,6 +354,8 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     if (!opened) _showMessage('មិនអាចបើកតំណ៖ $url');
   }
 
+  int get _score => _results.where((correct) => correct).length;
+
   List<LegalQuestion> get _questions => _feed?.questions ?? const [];
 
   List<String> get _categories =>
@@ -380,23 +385,31 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: const Color(0xFF1A56DB),
-        foregroundColor: Colors.white,
-        title: const Text.rich(
-          TextSpan(
-            text: '⚖️ យុត្តិកា ',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
-            children: [
-              TextSpan(
-                text: '(Yuttika)',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.normal,
-                  color: Colors.white70,
+        title: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.gold, width: 2),
+                image: const DecorationImage(
+                  image: AssetImage('assets/images/portrait.png'),
                 ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                'យុត្តិកា',
+                style: kTitleFont.copyWith(fontSize: 23, color: AppColors.gold),
+              ),
+            ),
+          ],
+        ),
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(16),
+          child: LotusBand(),
         ),
         actions: [
           IconButton(
@@ -404,52 +417,47 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
             onPressed: _isSyncing ? null : _syncFromRemote,
             icon: _isSyncing
                 ? const SizedBox(
-                    width: 18,
-                    height: 18,
+                    width: 20,
+                    height: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      color: Colors.white,
+                      color: AppColors.gold,
                     ),
                   )
-                : const Icon(Icons.sync),
+                : const Icon(Icons.sync_rounded),
           ),
+          const SizedBox(width: 8),
         ],
       ),
       body: _feed == null
           ? const Center(child: CircularProgressIndicator())
-          // លើអេក្រង់កុំព្យូទ័រ កុំឱ្យបន្ទាត់អក្សរវែងពេក
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: IndexedStack(
-                  index: _tabIndex,
-                  children: [
-                    _buildQuizTab(),
-                    _buildAmendmentsTab(),
-                    _buildSourcesTab(),
-                    _buildAboutTab(),
-                  ],
-                ),
-              ),
+          : IndexedStack(
+              index: _tabIndex,
+              children: [
+                _buildTab(_buildQuizTab()),
+                _buildTab(_buildAmendmentsTab()),
+                _buildTab(_buildSourcesTab()),
+                _buildTab(_buildAboutTab()),
+              ],
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.quiz_outlined),
+            icon: Icon(Icons.quiz_rounded),
             label: 'ល្បែងសិក្សា',
           ),
           NavigationDestination(
-            icon: Icon(Icons.compare_arrows),
+            icon: Icon(Icons.compare_arrows_rounded),
             label: 'វិសោធនកម្ម',
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance),
+            icon: Icon(Icons.account_balance_rounded),
             label: 'ប្រភពក្រសួង',
           ),
           NavigationDestination(
-            icon: Icon(Icons.info_outline),
+            icon: Icon(Icons.info_rounded),
             label: 'បញ្ជាក់ច្បាប់',
           ),
         ],
@@ -457,222 +465,412 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     );
   }
 
+  // លើអេក្រង់កុំព្យូទ័រ កុំឱ្យបន្ទាត់អក្សរវែងពេក ប៉ុន្តែ scroll បានពេញទទឹង
+  Widget _buildTab(List<Widget> children) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final side = math.max(16.0, (constraints.maxWidth - 720) / 2);
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 20, side, 28),
+          children: children,
+        );
+      },
+    );
+  }
+
+  Widget _buildHeading(String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Text(
+        text,
+        style: kTitleFont.copyWith(fontSize: 18, color: AppColors.royal),
+      ),
+    );
+  }
+
   // --- ផ្ទាំងទី ១៖ ល្បែងសិក្សា ---
-  Widget _buildQuizTab() {
+  List<Widget> _buildQuizTab() {
     final activeList = _filteredQuestions;
     final isDone = _currentIndex >= activeList.length;
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    return [
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [for (final cat in _categories) _buildCategoryChip(cat)],
+      ),
+      const SizedBox(height: 18),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          Text(
+            isDone
+                ? 'បញ្ចប់វគ្គ ($_selectedCategory)'
+                : 'ករណីទី ${_currentIndex + 1} / ${activeList.length}',
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildScorePill(Icons.star_rounded, 'ពិន្ទុ៖ $_score'),
+              const SizedBox(width: 8),
+              _buildScorePill(
+                Icons.emoji_events_rounded,
+                'ខ្ពស់បំផុត៖ $_bestScore',
+              ),
+            ],
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      _buildProgress(activeList.length),
+      const SizedBox(height: 18),
+      if (isDone)
+        _buildResultCard(activeList.length)
+      else
+        _buildQuestionCard(activeList[_currentIndex], activeList.length),
+    ];
+  }
+
+  Widget _buildCategoryChip(String category) {
+    final style = CategoryStyle.of(category);
+    final selected = category == _selectedCategory;
+    return ChoiceChip(
+      showCheckmark: false,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      avatar: Icon(
+        style.icon,
+        size: 18,
+        color: selected ? Colors.white : style.color,
+      ),
+      label: Text(category),
+      labelStyle: TextStyle(
+        fontFamily: 'Battambang',
+        fontWeight: FontWeight.bold,
+        color: selected ? Colors.white : style.color,
+      ),
+      backgroundColor: style.tint,
+      selectedColor: style.color,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      selected: selected,
+      onSelected: (_) => setState(() {
+        _selectedCategory = category;
+        _resetQuiz();
+      }),
+    );
+  }
+
+  Widget _buildScorePill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFE7AE),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: AppColors.goldInk),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: AppColors.goldInk,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // មួយប្រអប់សម្រាប់មួយសំណួរ៖ បៃតង = ត្រូវ, ក្រហម = ខុស, មាស = កំពុងឆ្លើយ
+  Widget _buildProgress(int total) {
+    Color colorAt(int i) {
+      if (i < _results.length) {
+        return _results[i] ? AppColors.right : AppColors.wrong;
+      }
+      return i == _currentIndex ? AppColors.gold : AppColors.line;
+    }
+
+    return Row(
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final cat in _categories)
-              ChoiceChip(
-                label: Text(cat),
-                selected: cat == _selectedCategory,
-                onSelected: (_) => setState(() {
-                  _selectedCategory = cat;
-                  _resetQuiz();
-                }),
-              ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          spacing: 12,
-          children: [
-            Text(
-              isDone
-                  ? 'បញ្ចប់វគ្គ ($_selectedCategory)'
-                  : 'ករណីទី ${_currentIndex + 1} / ${activeList.length}',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-            Text(
-              'ពិន្ទុ៖ $_score  |  ខ្ពស់បំផុត៖ $_bestScore',
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF1A56DB),
+        for (var i = 0; i < total; i++)
+          Expanded(
+            child: Container(
+              height: 8,
+              margin: EdgeInsets.only(right: i == total - 1 ? 0 : 5),
+              decoration: BoxDecoration(
+                color: colorAt(i),
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LinearProgressIndicator(
-          value: _currentIndex / activeList.length,
-          minHeight: 7,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        const SizedBox(height: 14),
-        if (isDone)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                children: [
-                  const Text('🏆', style: TextStyle(fontSize: 44)),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'អបអរសាទរ!',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 6),
-                  Text('អ្នកឆ្លើយត្រូវ $_score / ${activeList.length} ករណី។'),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: () => setState(_resetQuiz),
-                    icon: const Icon(Icons.replay),
-                    label: const Text('លេងម្ដងទៀត'),
-                  ),
-                ],
-              ),
-            ),
-          )
-        else
-          _buildQuestionCard(activeList[_currentIndex], activeList.length),
+          ),
       ],
     );
   }
 
-  // Chip របស់ Flutter កាត់អក្សរវែងចោល ដូច្នេះប្រើស្លាកដែលអាចចុះបន្ទាត់បាន
-  Widget _buildTag(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
+  Widget _buildResultCard(int total) {
+    return Card(
+      color: AppColors.night,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 32, 24, 28),
+            child: Column(
+              children: [
+                SizedBox.square(
+                  dimension: 132,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CircularProgressIndicator(
+                        value: _score / total,
+                        strokeWidth: 10,
+                        color: AppColors.gold,
+                        backgroundColor: Colors.white24,
+                      ),
+                      const Icon(
+                        Icons.emoji_events_rounded,
+                        size: 68,
+                        color: AppColors.gold,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  _score * 2 >= total ? 'អបអរសាទរ!' : 'ព្យាយាមម្ដងទៀត!',
+                  style: kTitleFont.copyWith(
+                    fontSize: 24,
+                    color: AppColors.gold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'អ្នកឆ្លើយត្រូវ $_score / $total ករណី។',
+                  style: const TextStyle(fontSize: 17, color: Colors.white),
+                ),
+                const SizedBox(height: 22),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: AppColors.night,
+                  ),
+                  onPressed: () => setState(_resetQuiz),
+                  icon: const Icon(Icons.replay_rounded),
+                  label: const Text('លេងម្ដងទៀត'),
+                ),
+              ],
+            ),
+          ),
+          const LotusBand(),
+        ],
       ),
-      child: Text(text, style: const TextStyle(fontSize: 12)),
     );
   }
 
   Widget _buildQuestionCard(LegalQuestion item, int totalCount) {
     final answered = _pickedOption != null;
-    final isExpert = item.level == 'អ្នកជំនាញ';
+    final style = CategoryStyle.of(item.category);
 
     return Card(
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: style.color,
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                _buildTag(item.tag, const Color(0xFFE0ECFF)),
-                _buildTag(
-                  item.level,
-                  isExpert ? const Color(0xFFFEF3C7) : const Color(0xFFDCFCE7),
+                Icon(style.icon, color: Colors.white, size: 34),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        item.tag,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          height: 1.6,
+                        ),
+                      ),
+                      Text(
+                        item.level,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            Text(
-              item.question,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                height: 1.6,
-              ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  item.question,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    height: 1.75,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                for (final (idx, option) in item.options.indexed)
+                  _buildOption(item, idx, option, style),
+                if (answered) ...[
+                  const SizedBox(height: 4),
+                  _buildExplanation(item),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: style.color),
+                    onPressed: () => _goToNextQuestion(totalCount),
+                    child: Text(
+                      _currentIndex + 1 >= totalCount
+                          ? 'មើលលទ្ធផលសរុប'
+                          : 'ករណីបន្ទាប់',
+                    ),
+                  ),
+                ],
+              ],
             ),
-            const SizedBox(height: 14),
-            for (final (idx, option) in item.options.indexed)
-              _buildOption(item, idx, option),
-            if (answered) ...[
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEFF6FF),
-                  borderRadius: BorderRadius.circular(10),
-                  border: const Border(
-                    left: BorderSide(color: Color(0xFF1A56DB), width: 4),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _pickedOption == item.answerIndex
-                          ? '✅ ត្រឹមត្រូវ!'
-                          : '❌ មិនទាន់ត្រឹមត្រូវទេ',
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(item.explanation, style: const TextStyle(height: 1.6)),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () => _openUrl(item.sourceUrl),
-                      icon: const Icon(Icons.open_in_new, size: 16),
-                      label: const Text('មើលប្រភពផ្លូវការ'),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () => _goToNextQuestion(totalCount),
-                  child: Text(
-                    _currentIndex + 1 >= totalCount
-                        ? 'មើលលទ្ធផលសរុប'
-                        : 'ករណីបន្ទាប់ →',
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildOption(LegalQuestion item, int idx, String option) {
+  Widget _buildOption(
+    LegalQuestion item,
+    int idx,
+    String option,
+    CategoryStyle style,
+  ) {
+    const letters = ['ក', 'ខ', 'គ', 'ឃ', 'ង', 'ច'];
     final answered = _pickedOption != null;
-    var background = Colors.white;
-    var border = Colors.grey.shade300;
-    if (answered && idx == item.answerIndex) {
-      background = const Color(0xFFDCFCE7);
-      border = const Color(0xFF16A34A);
-    } else if (idx == _pickedOption) {
-      background = const Color(0xFFFEE2E2);
-      border = const Color(0xFFDC2626);
-    }
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 10),
+    final isRight = answered && idx == item.answerIndex;
+    final isWrong = !isRight && idx == _pickedOption;
+    final accent = isRight
+        ? AppColors.right
+        : isWrong
+        ? AppColors.wrong
+        : style.color;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: OutlinedButton(
         style: OutlinedButton.styleFrom(
           alignment: Alignment.centerLeft,
-          backgroundColor: background,
-          side: BorderSide(color: border, width: 1.5),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          backgroundColor: isRight
+              ? AppColors.rightTint
+              : isWrong
+              ? AppColors.wrongTint
+              : Colors.white,
+          side: BorderSide(
+            color: isRight || isWrong ? accent : AppColors.line,
+            width: 2,
+          ),
+          padding: const EdgeInsets.all(12),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(14),
           ),
         ),
         onPressed: answered
             ? null
             : () => setState(() {
                 _pickedOption = idx;
-                if (idx == item.answerIndex) _score++;
+                _results.add(idx == item.answerIndex);
               }),
-        child: Text(
-          option,
-          style: const TextStyle(color: Color(0xFF1B2430), height: 1.5),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: isRight || isWrong ? accent : style.tint,
+              child: isRight || isWrong
+                  ? Icon(
+                      isRight ? Icons.check_rounded : Icons.close_rounded,
+                      color: Colors.white,
+                    )
+                  : Text(
+                      idx < letters.length ? letters[idx] : '${idx + 1}',
+                      style: TextStyle(
+                        fontFamily: 'Battambang',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: accent,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                option,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.ink,
+                  height: 1.65,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _buildExplanation(LegalQuestion item) {
+    final correct = _pickedOption == item.answerIndex;
+    final accent = correct ? AppColors.right : AppColors.wrong;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      decoration: BoxDecoration(
+        color: correct ? AppColors.rightTint : AppColors.wrongTint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            correct ? 'ត្រឹមត្រូវ!' : 'មិនទាន់ត្រឹមត្រូវទេ',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(item.explanation, style: const TextStyle(height: 1.75)),
+          _buildSourceButton('មើលប្រភពផ្លូវការ', item.sourceUrl),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSourceButton(String label, String url) {
+    return TextButton.icon(
+      style: TextButton.styleFrom(padding: EdgeInsets.zero),
+      onPressed: () => _openUrl(url),
+      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+      label: Text(label),
+    );
+  }
+
   // --- ផ្ទាំងទី ២៖ វិសោធនកម្មច្បាប់ (Diff View) ---
-  Widget _buildAmendmentsTab() {
+  List<Widget> _buildAmendmentsTab() {
     final query = _searchQuery.trim().toLowerCase();
     final filtered = _feed!.amendments.where((a) {
       return [
@@ -682,168 +880,235 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
         a.reference,
       ].any((text) => text.toLowerCase().contains(query));
     });
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        TextField(
-          decoration: InputDecoration(
-            hintText: 'ស្វែងរកវិសោធនកម្ម (ឧ. ការងារ, មេធាវី)...',
-            prefixIcon: const Icon(Icons.search),
-            filled: true,
-            fillColor: Colors.white,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          onChanged: (val) => setState(() => _searchQuery = val),
-        ),
-        const SizedBox(height: 12),
-        if (filtered.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('រកមិនឃើញវិសោធនកម្មដែលត្រូវនឹងពាក្យស្វែងរកទេ។'),
-            ),
-          ),
-        for (final a in filtered)
-          Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    a.title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1E3A8A),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${a.reference} | ${a.effectiveDate}',
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildDiffBox(
-                    'មុនវិសោធនកម្ម៖ ${a.oldText}',
-                    const Color(0xFFFEF2F2),
-                    const Color(0xFFDC2626),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildDiffBox(
-                    'ក្រោយវិសោធនកម្ម៖ ${a.newText}',
-                    const Color(0xFFF0FDF4),
-                    const Color(0xFF16A34A),
-                  ),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () => _openUrl(a.sourceUrl),
-                      icon: const Icon(Icons.open_in_new, size: 16),
-                      label: const Text('ឯកសារផ្លូវការ'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: color, width: 2),
     );
-  }
 
-  Widget _buildDiffBox(String text, Color background, Color accent) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(8),
-        border: Border(left: BorderSide(color: accent, width: 3)),
+    return [
+      _buildHeading('ច្បាប់ចាស់ និងច្បាប់ថ្មី'),
+      TextField(
+        decoration: InputDecoration(
+          hintText: 'ស្វែងរកវិសោធនកម្ម (ឧ. ការងារ, មេធាវី)...',
+          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.royal),
+          filled: true,
+          fillColor: Colors.white,
+          enabledBorder: border(AppColors.line),
+          focusedBorder: border(AppColors.royal),
+        ),
+        onChanged: (val) => setState(() => _searchQuery = val),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 13)),
-    );
-  }
-
-  // --- ផ្ទាំងទី ៣៖ ប្រភពផ្លូវការក្រសួង ---
-  Widget _buildSourcesTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'ប្រភពឯកសារច្បាប់ផ្លូវការកម្ពុជា',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 15,
-            color: Color(0xFF1E3A8A),
+      const SizedBox(height: 16),
+      if (filtered.isEmpty)
+        const Card(
+          child: Padding(
+            padding: EdgeInsets.all(18),
+            child: Text('រកមិនឃើញវិសោធនកម្មដែលត្រូវនឹងពាក្យស្វែងរកទេ។'),
           ),
         ),
-        const SizedBox(height: 10),
-        for (final src in kOfficialSources)
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              title: Text(
-                src.title,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(src.subtitle),
-              trailing: const Icon(Icons.open_in_new, color: Color(0xFF1A56DB)),
-              onTap: () => _openUrl(src.url),
-            ),
-          ),
-      ],
-    );
-  }
-
-  // --- ផ្ទាំងទី ៤៖ សេចក្ដីបញ្ជាក់ និងស្ថានភាព Sync ---
-  Widget _buildAboutTab() {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          color: const Color(0xFFFFFBEB),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFFCD34D)),
-          ),
-          child: const Padding(
-            padding: EdgeInsets.all(16),
+      for (final a in filtered)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Card(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  'សេចក្ដីបញ្ជាក់ និងការបដិសេធការទទួលខុសត្រូវ',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                Container(
+                  color: AppColors.royal,
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        a.title,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                          height: 1.6,
+                        ),
+                      ),
+                      Text(
+                        '${a.reference} | ${a.effectiveDate}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.gold,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                SizedBox(height: 10),
-                Text(
-                  '១. កម្មវិធី «យុត្តិកា» ជាកម្មវិធីឯករាជ្យសម្រាប់គោលបំណងអប់រំ និងសិក្សាស្វែងយល់ចំណេះដឹងច្បាប់ទូទៅតែប៉ុណ្ណោះ មិនមានទំនាក់ទំនង និងមិនតំណាងឱ្យរាជរដ្ឋាភិបាល ក្រសួង ឬស្ថាប័ននយោបាយណាមួយឡើយ។\n\n'
-                  '២. ខ្លឹមសារក្នុងកម្មវិធីមិនមែនជាការប្រឹក្សាច្បាប់ផ្លូវការ ឬជំនួសមេធាវីឡើយ។ តាមច្បាប់ស្ដីពីលក្ខន្តិកៈមេធាវី មានតែមេធាវីដែលបានចុះឈ្មោះក្នុងគណៈមេធាវីប៉ុណ្ណោះទើបមានសិទ្ធិតំណាងជូនកូនក្ដី។\n\n'
-                  '៣. អត្ថបទច្បាប់យោងត្រូវបានដកស្រង់ពីគេហទំព័រផ្លូវការរបស់ក្រសួង និងស្ថាប័នរដ្ឋដែលមានបង្ហាញក្នុងផ្ទាំង «ប្រភពក្រសួង»។',
-                  style: TextStyle(height: 1.65),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _buildDiffBox(
+                        'មុនវិសោធនកម្ម',
+                        a.oldText,
+                        Icons.history_rounded,
+                        AppColors.wrong,
+                        AppColors.wrongTint,
+                      ),
+                      const SizedBox(height: 10),
+                      _buildDiffBox(
+                        'ក្រោយវិសោធនកម្ម',
+                        a.newText,
+                        Icons.verified_rounded,
+                        AppColors.right,
+                        AppColors.rightTint,
+                      ),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: _buildSourceButton('ឯកសារផ្លូវការ', a.sourceUrl),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Card(
-          child: ListTile(
-            leading: const Icon(
-              Icons.cloud_done_outlined,
-              color: Color(0xFF1A56DB),
-            ),
-            title: Text('ជំនាន់ទិន្នន័យច្បាប់៖ ${_feed!.version}'),
-            subtitle: Text('ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ៖ $_lastSynced'),
-            trailing: FilledButton.tonal(
-              onPressed: _isSyncing ? null : _syncFromRemote,
-              child: const Text('ពិនិត្យឥឡូវ'),
+    ];
+  }
+
+  Widget _buildDiffBox(
+    String label,
+    String text,
+    IconData icon,
+    Color color,
+    Color tint,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: color),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.bold, color: color),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(text, style: const TextStyle(height: 1.75)),
+        ],
+      ),
+    );
+  }
+
+  // --- ផ្ទាំងទី ៣៖ ប្រភពផ្លូវការក្រសួង ---
+  List<Widget> _buildSourcesTab() {
+    const looks = [
+      (Color(0xFF143FA0), Icons.local_library_rounded),
+      (Color(0xFF6B3FA0), Icons.menu_book_rounded),
+      (Color(0xFFB84E00), Icons.newspaper_rounded),
+      (Color(0xFFB3243F), Icons.account_balance_rounded),
+      (Color(0xFF0B7A6C), Icons.folder_copy_rounded),
+      (Color(0xFF7A5200), Icons.balance_rounded),
+    ];
+    return [
+      _buildHeading('ប្រភពច្បាប់ផ្លូវការកម្ពុជា'),
+      for (final (i, src) in kOfficialSources.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 10,
+              ),
+              leading: Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: looks[i % looks.length].$1,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(looks[i % looks.length].$2, color: Colors.white),
+              ),
+              title: Text(
+                src.title,
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              subtitle: Text(src.subtitle),
+              trailing: const Icon(
+                Icons.open_in_new_rounded,
+                color: AppColors.inkSoft,
+              ),
+              onTap: () => _openUrl(src.url),
             ),
           ),
         ),
-      ],
-    );
+    ];
+  }
+
+  // --- ផ្ទាំងទី ៤៖ សេចក្ដីបញ្ជាក់ និងស្ថានភាព Sync ---
+  List<Widget> _buildAboutTab() {
+    return [
+      _buildHeading('សេចក្ដីបញ្ជាក់'),
+      const Card(
+        color: Color(0xFFFFEFC9),
+        child: Padding(
+          padding: EdgeInsets.all(18),
+          child: Text(
+            '១. កម្មវិធី «យុត្តិកា» ជាកម្មវិធីឯករាជ្យសម្រាប់គោលបំណងអប់រំ និងសិក្សាស្វែងយល់ចំណេះដឹងច្បាប់ទូទៅតែប៉ុណ្ណោះ មិនមានទំនាក់ទំនង និងមិនតំណាងឱ្យរាជរដ្ឋាភិបាល ក្រសួង ឬស្ថាប័ននយោបាយណាមួយឡើយ។\n\n'
+            '២. ខ្លឹមសារក្នុងកម្មវិធីមិនមែនជាការប្រឹក្សាច្បាប់ផ្លូវការ ឬជំនួសមេធាវីឡើយ។ តាមច្បាប់ស្ដីពីលក្ខន្តិកៈមេធាវី មានតែមេធាវីដែលបានចុះឈ្មោះក្នុងគណៈមេធាវីប៉ុណ្ណោះទើបមានសិទ្ធិតំណាងជូនកូនក្ដី។\n\n'
+            '៣. អត្ថបទច្បាប់យោងត្រូវបានដកស្រង់ពីគេហទំព័រផ្លូវការរបស់ក្រសួង និងស្ថាប័នរដ្ឋដែលមានបង្ហាញក្នុងផ្ទាំង «ប្រភពក្រសួង»។',
+            style: TextStyle(height: 1.8),
+          ),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.cloud_done_rounded,
+                    color: Color(0xFF0B7A6C),
+                    size: 34,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'ជំនាន់ទិន្នន័យច្បាប់៖ ${_feed!.version}',
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          'ធ្វើបច្ចុប្បន្នភាពចុងក្រោយ៖ $_lastSynced',
+                          style: const TextStyle(color: AppColors.inkSoft),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: _isSyncing ? null : _syncFromRemote,
+                icon: const Icon(Icons.sync_rounded),
+                label: const Text('ពិនិត្យច្បាប់ថ្មីឥឡូវ'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 }

@@ -78,7 +78,7 @@ ThemeData buildAppTheme() {
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.night,
       foregroundColor: Colors.white,
-      toolbarHeight: 72,
+      toolbarHeight: 92,
       scrolledUnderElevation: 0,
     ),
     cardTheme: CardThemeData(
@@ -123,6 +123,42 @@ ThemeData buildAppTheme() {
       }),
     ),
   );
+}
+
+/// ផ្ទៃក្បាលកម្មវិធី៖ ក្បាច់ខ្មែរពណ៌មាស (tool/make_kbach.py) ដដែលៗតាមទទឹងអេក្រង់។
+class CarvedHeader extends StatelessWidget {
+  const CarvedHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.night,
+        image: DecorationImage(
+          image: AssetImage('assets/images/kbach.webp'),
+          fit: BoxFit.fitHeight,
+          repeat: ImageRepeat.repeatX,
+          alignment: Alignment.centerRight,
+        ),
+      ),
+      // ផ្ទៃងងឹតខាងឆ្វេង (ទទឹងថេរ) ដើម្បីឱ្យឈ្មោះកម្មវិធីអានច្បាស់
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 320,
+          height: double.infinity,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.night, AppColors.night, Color(0x000E2C73)],
+                stops: [0, 0.58, 1],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// ក្បាច់ត្របកឈូកពណ៌មាស ដាក់តាមគែមក្រោមនៃផ្ទាំងក្បាល។

@@ -385,11 +385,12 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        flexibleSpace: const CarvedHeader(),
         title: Row(
           children: [
             Container(
-              width: 46,
-              height: 46,
+              width: 56,
+              height: 56,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(color: AppColors.gold, width: 2),
@@ -402,7 +403,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
             Flexible(
               child: Text(
                 'យុត្តិកា',
-                style: kTitleFont.copyWith(fontSize: 23, color: AppColors.gold),
+                style: kTitleFont.copyWith(fontSize: 26, color: AppColors.gold),
               ),
             ),
           ],
@@ -414,6 +415,11 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
         actions: [
           IconButton(
             tooltip: 'ទាញវិសោធនកម្មថ្មី',
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.night,
+              disabledBackgroundColor: AppColors.night,
+              side: const BorderSide(color: AppColors.gold),
+            ),
             onPressed: _isSyncing ? null : _syncFromRemote,
             icon: _isSyncing
                 ? const SizedBox(

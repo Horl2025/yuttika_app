@@ -2,7 +2,7 @@ name: yuttika_app
 description: "យុត្តិកា (Yuttika) - ល្បែងសិក្សាច្បាប់កម្ពុជា និងតាមដានវិសោធនកម្ម"
 publish_to: 'none'
 
-version: 1.1.0+3
+version: 1.2.0+4
 
 environment:
   sdk: ^3.14.4
@@ -30,6 +30,7 @@ flutter:
     - assets/fonts/OFL.txt
     - assets/fonts/OFL-Moul.txt
     - assets/images/portrait.png
+    - assets/images/kbach.webp
   fonts:
     - family: Battambang
       fonts:

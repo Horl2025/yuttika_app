@@ -1,0 +1,35 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Analyze and test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+
+      # ចុះហត្ថលេខាដោយ debug key៖ សម្រាប់សាកល្បងប៉ុណ្ណោះ មិនអាចបង្ហោះលើ Google Play ទេ
+      - name: Build APK
+        run: flutter build apk --release --target-platform android-arm,android-arm64
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: yuttika-apk
+          path: build/app/outputs/flutter-apk/app-release.apk

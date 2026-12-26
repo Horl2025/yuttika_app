@@ -1,0 +1,32 @@
+name: Publish APK download link
+
+# យក APK ពីការ build ជោគជ័យចុងក្រោយ មកដាក់ជា Release សាធារណៈ
+# តំណថេរ៖ https://github.com/Horl2025/yuttika_app/releases/latest/download/yuttika.apk
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'លេខកំណែ ឧ. v1.0.0-2'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Publish latest successful build
+        run: |
+          read -r run_id sha < <(gh run list --workflow build_apk.yml --status success --limit 1 \
+            --json databaseId,headSha --jq '.[0] | "\(.databaseId) \(.headSha)"')
+          gh run download "$run_id" --name yuttika-apk
+          mv app-release.apk yuttika.apk
+          gh release create "$TAG" yuttika.apk --target "$sha" \
+            --title "យុត្តិកា $TAG (សាកល្បង)" \
+            --notes "កំណែសាកល្បងសម្រាប់ Android។ កម្មវិធីអប់រំឯករាជ្យ មិនតំណាងឱ្យរដ្ឋាភិបាល ឬស្ថាប័នណាមួយឡើយ។"

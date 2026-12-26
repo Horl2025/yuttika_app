@@ -47,3 +47,8 @@ GitHub Actions ដំណើរការ `backend/watcher.py` រាល់ថ្�
 - បំពេញ Government Apps Declaration ថាមិនជាប់ពាក់ព័ន្ធនឹងរដ្ឋាភិបាល ហើយដាក់តំណ `.gov.kh` ក្នុងការពិពណ៌នា។
 - ភ្ជាប់ Privacy Policy URL សាធារណៈ បំពេញ Data Safety និង Health Apps Declaration។
 - គណនីផ្ទាល់ខ្លួនដែលបង្កើតក្រោយ 13 វិច្ឆិកា 2023 ត្រូវមានអ្នកសាកល្បងយ៉ាងតិច 12 នាក់ រយៈពេល 14 ថ្ងៃជាប់គ្នា។
+
+## កំណែ web
+
+`https://yuttika.vercel.app` (Vercel project `yuttika`) បង្ហាញទំព័រ `site/` និងកម្មវិធីនៅ `/play/`។
+Workflow `Build web version` បង្កើតវាទៅក្នុង branch `web` រាល់ពេលកូដក្នុង `main` ប្ដូរ។

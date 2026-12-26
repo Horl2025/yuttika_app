@@ -1,0 +1,52 @@
+name: Build web version
+
+# បង្កើតកំណែ web ហើយដាក់លទ្ធផលក្នុង branch "web" ដែល yuttika.vercel.app យកទៅប្រើ
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/**'
+      - 'web/**'
+      - 'site/**'
+      - 'assets/**'
+      - 'pubspec.*'
+      - '.github/workflows/build_web.yml'
+
+permissions:
+  contents: write
+
+concurrency: build-web
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Flutter
+        run: |
+          git clone --quiet --depth 1 --branch 3.50.4 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Test
+        run: flutter test
+
+      - name: Build
+        run: |
+          flutter build web --release --base-href /play/ --no-web-resources-cdn
+          cp -r site "$RUNNER_TEMP/out"
+          cp -r build/web "$RUNNER_TEMP/out/play"
+          find "$RUNNER_TEMP/out/play" -name '*.symbols' -delete
+
+      # branch នេះមានតែលទ្ធផល build ដូច្នេះសរសេរជាន់លើបានដោយសុវត្ថិភាព
+      - name: Publish to the web branch
+        working-directory: ${{ runner.temp }}/out
+        run: |
+          git init --quiet --initial-branch web
+          git config user.email "bot@yuttika.local"
+          git config user.name "Yuttika Build Bot"
+          git add --all
+          git commit --quiet --message "Build web from $GITHUB_SHA"
+          git push --quiet --force "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY.git" web

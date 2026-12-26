@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/apk",
+      "destination": "https://github.com/Horl2025/yuttika_app/releases/latest/download/yuttika.apk",
+      "permanent": false
+    }
+  ]
+}

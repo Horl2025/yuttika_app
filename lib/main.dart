@@ -417,14 +417,20 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
       ),
       body: _feed == null
           ? const Center(child: CircularProgressIndicator())
-          : IndexedStack(
-              index: _tabIndex,
-              children: [
-                _buildQuizTab(),
-                _buildAmendmentsTab(),
-                _buildSourcesTab(),
-                _buildAboutTab(),
-              ],
+          // លើអេក្រង់កុំព្យូទ័រ កុំឱ្យបន្ទាត់អក្សរវែងពេក
+          : Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: IndexedStack(
+                  index: _tabIndex,
+                  children: [
+                    _buildQuizTab(),
+                    _buildAmendmentsTab(),
+                    _buildSourcesTab(),
+                    _buildAboutTab(),
+                  ],
+                ),
+              ),
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,

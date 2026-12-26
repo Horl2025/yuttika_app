@@ -125,7 +125,7 @@ ThemeData buildAppTheme() {
   );
 }
 
-/// ផ្ទៃក្បាលកម្មវិធី៖ ក្បាច់ខ្មែរពណ៌មាស (tool/make_kbach.py) ដដែលៗតាមទទឹងអេក្រង់។
+/// ផ្ទៃក្បាលកម្មវិធី៖ រូបថតចម្លាក់ខ្មែរពណ៌មាស (ប្រើដោយមានការអនុញ្ញាត) ដដែលៗតាមទទឹងអេក្រង់។
 class CarvedHeader extends StatelessWidget {
   const CarvedHeader({super.key});
 
@@ -145,13 +145,13 @@ class CarvedHeader extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: SizedBox(
-          width: 320,
+          width: 250,
           height: double.infinity,
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [AppColors.night, AppColors.night, Color(0x000E2C73)],
-                stops: [0, 0.58, 1],
+                stops: [0, 0.7, 1],
               ),
             ),
           ),

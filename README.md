@@ -44,7 +44,6 @@ GitHub Actions ដំណើរការ `backend/watcher.py` រាល់ថ្�
 
 - បង្កើត upload key ហើយកំណត់ `signingConfig` ក្នុង `android/app/build.gradle.kts` (បច្ចុប្បន្នប្រើ debug key ដែល Play មិនទទួល)។
 - ពិនិត្យ `applicationId` (`com.yuttika.yuttika_app`)៖ ក្រោយបង្ហោះហើយ ប្ដូរមិនបានទេ។
-- ប្ដូររូប icon លំនាំដើមរបស់ Flutter។
 - បំពេញ Government Apps Declaration ថាមិនជាប់ពាក់ព័ន្ធនឹងរដ្ឋាភិបាល ហើយដាក់តំណ `.gov.kh` ក្នុងការពិពណ៌នា។
 - ភ្ជាប់ Privacy Policy URL សាធារណៈ បំពេញ Data Safety និង Health Apps Declaration។
 - គណនីផ្ទាល់ខ្លួនដែលបង្កើតក្រោយ 13 វិច្ឆិកា 2023 ត្រូវមានអ្នកសាកល្បងយ៉ាងតិច 12 នាក់ រយៈពេល 14 ថ្ងៃជាប់គ្នា។

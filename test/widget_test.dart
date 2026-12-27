@@ -20,6 +20,10 @@ Future<void> _pumpApp(WidgetTester tester, MockClient client) async {
     await tester.pumpWidget(const YuttikaApp());
     await tester.pumpAndSettle();
   }, () => client);
+  // កម្មវិធីបើកលើផ្ទាំង «ក្រម» ចំណែកការសាកល្បងភាគច្រើនចាប់ផ្ដើមពីល្បែងសិក្សា
+  expect(find.text('ក្រមធំៗរបស់កម្ពុជា'), findsOneWidget);
+  await tester.tap(find.text('ល្បែងសិក្សា'));
+  await tester.pumpAndSettle();
 }
 
 MockClient _offline() =>

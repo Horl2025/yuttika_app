@@ -441,11 +441,11 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
           : IndexedStack(
               index: _tabIndex,
               children: [
-                _buildTab(_buildQuizTab()),
                 _buildTab([
                   _buildHeading('ក្រមធំៗរបស់កម្ពុជា'),
                   ...buildCodeCards(context),
                 ]),
+                _buildTab(_buildQuizTab()),
                 _buildTab(_buildAmendmentsTab()),
                 _buildTab(_buildSourcesTab()),
                 _buildTab(_buildAboutTab()),
@@ -456,12 +456,12 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.quiz_rounded),
-            label: 'ល្បែងសិក្សា',
-          ),
-          NavigationDestination(
             icon: Icon(Icons.auto_stories_rounded),
             label: 'ក្រម',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.quiz_rounded),
+            label: 'ល្បែងសិក្សា',
           ),
           NavigationDestination(
             icon: Icon(Icons.compare_arrows_rounded),
@@ -503,7 +503,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     );
   }
 
-  // --- ផ្ទាំងទី ១៖ ល្បែងសិក្សា ---
+  // --- ផ្ទាំងទី ២៖ ល្បែងសិក្សា ---
   List<Widget> _buildQuizTab() {
     final activeList = _filteredQuestions;
     final isDone = _currentIndex >= activeList.length;

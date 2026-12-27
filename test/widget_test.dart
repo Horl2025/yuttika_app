@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yuttika_app/codes.dart';
 import 'package:yuttika_app/main.dart';
 
 final _bundled = File('data/laws_feed.json').readAsStringSync();
@@ -51,7 +52,7 @@ void main() {
   ) async {
     await _pumpApp(tester, _offline());
     final questions = LawFeed.parse(_bundled).questions;
-    expect(questions, hasLength(7));
+    final total = questions.length;
     for (final q in questions) {
       await tester.tap(find.text(q.options[q.answerIndex]));
       await tester.pumpAndSettle();
@@ -59,9 +60,9 @@ void main() {
       await tester.tap(find.byType(FilledButton).first);
       await tester.pumpAndSettle();
     }
-    expect(find.text('អ្នកឆ្លើយត្រូវ 7 / 7 ករណី។'), findsOneWidget);
+    expect(find.text('អ្នកឆ្លើយត្រូវ $total / $total ករណី។'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('yuttika_best_score'), 7);
+    expect(prefs.getInt('yuttika_best_score'), total);
   });
 
   testWidgets('a wrong answer does not score', (tester) async {
@@ -118,5 +119,75 @@ void main() {
     await tester.enterText(find.byType(TextField), 'មេធាវី');
     await tester.pumpAndSettle();
     expect(find.text('មុនវិសោធនកម្ម'), findsOneWidget);
+  });
+
+  for (final info in kCodes) {
+    test('${info.id} has every article once, in order, with text', () {
+      final code = LawCode.parse(File(info.asset).readAsStringSync());
+      final numbers = [
+        for (final a in code.articles)
+          if (!a.number.contains(' ')) a.number,
+      ];
+      expect(numbers, [
+        for (var n = 1; n <= info.articleCount; n++) normalizeKhmer('$n'),
+      ]);
+      for (final a in code.articles) {
+        expect(a.title, isNotEmpty, reason: a.heading);
+        expect(a.paragraphs, isNotEmpty, reason: a.heading);
+        // អក្សរឡាតាំងដែលនៅសល់ មានន័យថាការបម្លែងពី Limon មិនពេញលេញ
+        final text = '${a.title} ${a.paragraphs.join(' ')}';
+        expect(text, isNot(matches('[A-Za-z]')), reason: a.heading);
+      }
+      expect(code.sections.first.start, 0);
+      expect(code.sections.last.start, lessThan(code.articles.length));
+    });
+  }
+
+  test('search accepts Latin digits and other spellings', () {
+    final code = LawCode.parse(
+      File('data/codes/penal.json').readAsStringSync(),
+    );
+    List<String> find(String q) => [
+      for (final i in code.search(q)) code.articles[i].number,
+    ];
+    expect(find('437'), ['៤៣៧', '៤៣៧ ស្ទួន']);
+    expect(find('មាត្រា ៣'), ['៣']);
+    expect(find('ផ្ដន្ទាទោស'), isNotEmpty);
+    expect(find('ផ្ដន្ទាទោស'), find('ផ្តន្ទា ទោស'));
+    expect(find('  '), isEmpty);
+  });
+
+  testWidgets('opens a code, browses to an article and moves on', (
+    tester,
+  ) async {
+    await _pumpApp(tester, _offline());
+    await tester.tap(find.text('ក្រម'));
+    await tester.pumpAndSettle();
+    // ការអានឯកសារធំៗត្រូវការ async ពិត
+    await tester.runAsync(() async {
+      await tester.tap(find.text('ក្រមព្រហ្មទណ្ឌ').last);
+      await tester.pump();
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('មាត្រា ១'), findsNothing);
+
+    await tester.tap(find.text('គន្ថីទី ១៖ បទប្បញ្ញត្តិទូទៅ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('មាតិកាទី ១៖ ច្បាប់ព្រហ្មទណ្ឌ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ជំពូកទី ១៖ គោលការណ៍ទូទៅ'));
+    await tester.pumpAndSettle();
+    expect(find.text('មាត្រា ១'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '437');
+    await tester.pumpAndSettle();
+    expect(find.text('ឃើញ ២ មាត្រា'), findsOneWidget);
+    await tester.tap(find.text('មាត្រា ៤៣៧'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('មាត្រាបន្ទាប់'));
+    await tester.pumpAndSettle();
+    expect(find.text('មាត្រា ៤៣៧ ស្ទួន'), findsOneWidget);
+    expect(find.textContaining('នស/រកម/០២១៨/០០៣'), findsOneWidget);
   });
 }

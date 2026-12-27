@@ -51,6 +51,26 @@ class CategoryStyle {
       Color(0xFFFCE5EA),
       Icons.account_balance_rounded,
     ),
+    'ក្រមរដ្ឋប្បវេណី': CategoryStyle(
+      Color(0xFF1B6E3C),
+      Color(0xFFE1F3E7),
+      Icons.family_restroom_rounded,
+    ),
+    'ក្រមនីតិវិធីរដ្ឋប្បវេណី': CategoryStyle(
+      Color(0xFF00687A),
+      Color(0xFFDCF1F5),
+      Icons.balance_rounded,
+    ),
+    'ក្រមព្រហ្មទណ្ឌ': CategoryStyle(
+      Color(0xFF9C2A2A),
+      Color(0xFFFBE6E3),
+      Icons.local_police_rounded,
+    ),
+    'ក្រមនីតិវិធីព្រហ្មទណ្ឌ': CategoryStyle(
+      Color(0xFF5A4300),
+      Color(0xFFF7EBCB),
+      Icons.manage_search_rounded,
+    ),
   };
 
   // ប្រភេទថ្មីពី feed ដែលមិនទាន់មានពណ៌ ប្រើពណ៌ខៀវ

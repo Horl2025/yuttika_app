@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'codes.dart';
 import 'theme.dart';
 
 // តំណទៅឯកសារ data/laws_feed.json។ Repository ត្រូវតែជាសាធារណៈ (Public)។
@@ -441,6 +442,10 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
               index: _tabIndex,
               children: [
                 _buildTab(_buildQuizTab()),
+                _buildTab([
+                  _buildHeading('ក្រមធំៗរបស់កម្ពុជា'),
+                  ...buildCodeCards(context),
+                ]),
                 _buildTab(_buildAmendmentsTab()),
                 _buildTab(_buildSourcesTab()),
                 _buildTab(_buildAboutTab()),
@@ -453,6 +458,10 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
           NavigationDestination(
             icon: Icon(Icons.quiz_rounded),
             label: 'ល្បែងសិក្សា',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.auto_stories_rounded),
+            label: 'ក្រម',
           ),
           NavigationDestination(
             icon: Icon(Icons.compare_arrows_rounded),
@@ -875,7 +884,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     );
   }
 
-  // --- ផ្ទាំងទី ២៖ វិសោធនកម្មច្បាប់ (Diff View) ---
+  // --- ផ្ទាំងទី ៣៖ វិសោធនកម្មច្បាប់ (Diff View) ---
   List<Widget> _buildAmendmentsTab() {
     final query = _searchQuery.trim().toLowerCase();
     final filtered = _feed!.amendments.where((a) {
@@ -1011,7 +1020,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     );
   }
 
-  // --- ផ្ទាំងទី ៣៖ ប្រភពផ្លូវការក្រសួង ---
+  // --- ផ្ទាំងទី ៤៖ ប្រភពផ្លូវការក្រសួង ---
   List<Widget> _buildSourcesTab() {
     const looks = [
       (Color(0xFF143FA0), Icons.local_library_rounded),
@@ -1057,7 +1066,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
     ];
   }
 
-  // --- ផ្ទាំងទី ៤៖ សេចក្ដីបញ្ជាក់ និងស្ថានភាព Sync ---
+  // --- ផ្ទាំងទី ៥៖ សេចក្ដីបញ្ជាក់ និងស្ថានភាព Sync ---
   List<Widget> _buildAboutTab() {
     return [
       _buildHeading('សេចក្ដីបញ្ជាក់'),

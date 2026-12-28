@@ -139,6 +139,15 @@ class LawCode {
     ];
   }
 
+  /// អត្ថបទសម្រាប់ចម្លង៖ ឈ្មោះច្បាប់ លេខមាត្រា ហើយអត្ថបទពេញ។
+  String copyText(CodeArticle article) => [
+    [
+      '$title ${article.heading}',
+      if (article.title.isNotEmpty) article.title,
+    ].join('៖ '),
+    ...article.paragraphs,
+  ].join('\n').replaceAll('\u200b', '');
+
   /// ផ្នែកដែលមាត្រានេះស្ថិតនៅ ពីធំទៅតូច។
   List<CodeSection> pathOf(int article) {
     final path = <CodeSection>[];
@@ -628,11 +637,15 @@ class _ArticleScreenState extends State<ArticleScreen> {
 
   Future<void> _copy() async {
     final article = widget.code.articles[_index];
-    final text = [
-      '${widget.code.title} ${article.heading}៖ ${article.title}'.trim(),
-      ...article.paragraphs,
-    ].join('\n').replaceAll('\u200b', '');
-    await Clipboard.setData(ClipboardData(text: text));
+    try {
+      await Clipboard.setData(
+        ClipboardData(text: widget.code.copyText(article)),
+      );
+    } catch (e) {
+      debugPrint('Could not copy: $e');
+      _showMessage('មិនអាចចម្លងបានទេ។ សូមអូសជ្រើសអត្ថបទ រួចចម្លងដោយដៃ។');
+      return;
+    }
     _showMessage('បានចម្លង${article.heading}');
   }
 
@@ -713,12 +726,29 @@ class _ArticleScreenState extends State<ArticleScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(
-                article.heading,
-                style: kTitleFont.copyWith(
-                  fontSize: 20,
-                  color: widget.style.color,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      article.heading,
+                      style: kTitleFont.copyWith(
+                        fontSize: 20,
+                        color: widget.style.color,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: widget.style.color,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(color: widget.style.color),
+                    ),
+                    onPressed: _copy,
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('ចម្លងអត្ថបទ'),
+                  ),
+                ],
               ),
               if (article.title.isNotEmpty)
                 Text(

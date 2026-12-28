@@ -178,6 +178,14 @@ void main() {
     }
   });
 
+  test('copied text names the law and leaves no empty title', () {
+    final code = LawCode.parse(File(kLaws.first.asset).readAsStringSync());
+    final article = code.articles.firstWhere((a) => a.title.isEmpty);
+    final lines = code.copyText(article).split('\n');
+    expect(lines.first, '${code.title} ${article.heading}');
+    expect(lines.length, article.paragraphs.length + 1);
+  });
+
   test('every cover image exists and is used', () {
     final links = LawLink.parseAll(
       File('data/laws/index.json').readAsStringSync(),
@@ -275,5 +283,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('មាត្រា ៤៣៧ ស្ទួន'), findsOneWidget);
     expect(find.textContaining('នស/រកម/០២១៨/០០៣'), findsOneWidget);
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await tester.tap(find.text('ចម្លងអត្ថបទ'));
+    await tester.pumpAndSettle();
+    expect(copied, contains('មាត្រា ៤៣៧ ស្ទួន'));
+    expect(copied!.split('\n').length, greaterThan(1));
+    expect(find.text('បានចម្លងមាត្រា ៤៣៧ ស្ទួន'), findsOneWidget);
   });
 }

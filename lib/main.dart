@@ -225,6 +225,7 @@ class YuttikaHomeShell extends StatefulWidget {
 
 class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
   int _tabIndex = 0;
+  bool _lawsOpened = false;
   LawFeed? _feed;
   String _lastSynced = 'ប្រើទិន្នន័យ Offline';
   bool _isSyncing = false;
@@ -445,10 +446,9 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
                 _buildTab([
                   _buildHeading('ក្រមធំៗរបស់កម្ពុជា'),
                   ...buildCodeCards(context, kCodes),
-                  const SizedBox(height: 10),
-                  _buildHeading('ច្បាប់ផ្សេងៗ'),
-                  buildLawsCard(context),
                 ]),
+                // បញ្ជីច្បាប់ផ្ទុកតែពេលបើកផ្ទាំងនេះលើកដំបូង
+                _lawsOpened ? const LawsTab() : const SizedBox.shrink(),
                 _buildTab(_buildQuizTab()),
                 _buildTab(_buildAmendmentsTab()),
                 _buildTab(_buildSourcesTab()),
@@ -457,11 +457,18 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
             ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
-        onDestinationSelected: (i) => setState(() => _tabIndex = i),
+        onDestinationSelected: (i) => setState(() {
+          _tabIndex = i;
+          _lawsOpened |= i == 1;
+        }),
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.auto_stories_rounded),
             label: 'ក្រម',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.library_books_rounded),
+            label: 'ច្បាប់',
           ),
           NavigationDestination(
             icon: Icon(Icons.quiz_rounded),

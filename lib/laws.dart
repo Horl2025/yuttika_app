@@ -84,43 +84,15 @@ Future<List<LawLink>> _loadLinks() => _links ??= rootBundle
     .loadString('data/laws/index.json', cache: false)
     .then(LawLink.parseAll);
 
-/// បណ្ណក្នុងផ្ទាំង «ក្រម» ដែលបើកបញ្ជីច្បាប់។
-Widget buildLawsCard(BuildContext context) => Card(
-  color: AppColors.night,
-  child: ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-    leading: const Icon(
-      Icons.library_books_rounded,
-      color: AppColors.gold,
-      size: 36,
-    ),
-    title: const Text(
-      'បញ្ជីច្បាប់កម្ពុជា',
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: Colors.white,
-      ),
-    ),
-    subtitle: const Text(
-      'រដ្ឋធម្មនុញ្ញ និងច្បាប់តាមវិស័យ',
-      style: TextStyle(color: Colors.white),
-    ),
-    trailing: const Icon(Icons.chevron_right_rounded, color: Colors.white),
-    onTap: () =>
-        Navigator.of(context)
-            .push(MaterialPageRoute<void>(builder: (_) => const LawsScreen())),
-  ),
-);
-
-class LawsScreen extends StatefulWidget {
-  const LawsScreen({super.key});
+/// ផ្ទាំង «ច្បាប់»៖ ស្វែងរកច្បាប់ អានអត្ថបទពេញ ឬបើក PDF ផ្លូវការ។
+class LawsTab extends StatefulWidget {
+  const LawsTab({super.key});
 
   @override
-  State<LawsScreen> createState() => _LawsScreenState();
+  State<LawsTab> createState() => _LawsTabState();
 }
 
-class _LawsScreenState extends State<LawsScreen> {
+class _LawsTabState extends State<LawsTab> {
   static const _all = 'ទាំងអស់';
 
   final Future<List<LawLink>> _future = _loadLinks();
@@ -144,70 +116,67 @@ class _LawsScreenState extends State<LawsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: codeAppBar('បញ្ជីច្បាប់កម្ពុជា', AppColors.night),
-      body: FutureBuilder(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('មិនអាចបើកឯកសារនេះបានទេ។'));
-          }
-          final all = snapshot.data;
-          if (all == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final needle = normalizeKhmer(_query);
-          final links = [
-            for (final l in all)
-              if ((_field == _all || l.field == _field) &&
-                  l._searchText.contains(needle))
-                l,
-          ];
-          final full = [
-            for (final info in kLaws)
-              if (_field == _all &&
-                  normalizeKhmer('${info.title} ${info.subtitle}')
-                      .contains(needle))
-                info,
-          ];
-          final top = [
-            _buildSearch(),
-            const SizedBox(height: 12),
-            _buildFields({for (final l in all) l.field}),
-            const SizedBox(height: 16),
-            if (full.isNotEmpty) ...[
-              _buildHeading('អានអត្ថបទពេញ (ប្រើ Offline បាន)'),
-              ...buildCodeCards(context, full),
-              const SizedBox(height: 8),
-            ],
-            _buildHeading('ឯកសារ PDF ផ្លូវការ (${khmerNumber(links.length)})'),
-            const Padding(
-              padding: EdgeInsets.only(bottom: 12),
-              child: Text(
-                'ចុចដើម្បីបើកនៅគេហទំព័ររដ្ឋ ត្រូវការអ៊ីនធឺណិត។ ឯកសារភាគច្រើនជារូបស្កេន។ '
-                'បញ្ជីនេះមានច្បាប់ចាស់ៗផង ហើយមិនទាន់ផ្ទៀងផ្ទាត់ថាច្បាប់នីមួយៗនៅមានសុពលភាពឬទេ។',
-                style: TextStyle(
-                  fontSize: 13,
-                  height: 1.7,
-                  color: AppColors.inkSoft,
-                ),
+    return FutureBuilder(
+      future: _future,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Center(child: Text('មិនអាចបើកឯកសារនេះបានទេ។'));
+        }
+        final all = snapshot.data;
+        if (all == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final needle = normalizeKhmer(_query);
+        final links = [
+          for (final l in all)
+            if ((_field == _all || l.field == _field) &&
+                l._searchText.contains(needle))
+              l,
+        ];
+        final full = [
+          for (final info in kLaws)
+            if (_field == _all &&
+                normalizeKhmer('${info.title} ${info.subtitle}')
+                    .contains(needle))
+              info,
+        ];
+        final top = [
+          _buildSearch(),
+          const SizedBox(height: 12),
+          _buildFields({for (final l in all) l.field}),
+          const SizedBox(height: 16),
+          if (full.isNotEmpty) ...[
+            _buildHeading('អានអត្ថបទពេញ (ប្រើ Offline បាន)'),
+            ...buildCodeCards(context, full),
+            const SizedBox(height: 8),
+          ],
+          _buildHeading('ឯកសារ PDF ផ្លូវការ (${khmerNumber(links.length)})'),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: Text(
+              'ចុចដើម្បីបើកនៅគេហទំព័ររដ្ឋ ត្រូវការអ៊ីនធឺណិត។ ឯកសារភាគច្រើនជារូបស្កេន។ '
+              'បញ្ជីនេះមានច្បាប់ចាស់ៗផង ហើយមិនទាន់ផ្ទៀងផ្ទាត់ថាច្បាប់នីមួយៗនៅមានសុពលភាពឬទេ។',
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.7,
+                color: AppColors.inkSoft,
               ),
             ),
-          ];
-          return LayoutBuilder(
-            builder: (context, constraints) => ListView.builder(
-              padding: pagePadding(constraints.maxWidth),
-              itemCount: links.length + 1,
-              itemBuilder: (context, i) => i == 0
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: top,
-                    )
-                  : _buildLink(links[i - 1]),
-            ),
-          );
-        },
-      ),
+          ),
+        ];
+        return LayoutBuilder(
+          builder: (context, constraints) => ListView.builder(
+            padding: pagePadding(constraints.maxWidth),
+            itemCount: links.length + 1,
+            itemBuilder: (context, i) => i == 0
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: top,
+                  )
+                : _buildLink(links[i - 1]),
+          ),
+        );
+      },
     );
   }
 

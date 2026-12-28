@@ -2,7 +2,7 @@ name: yuttika_app
 description: "យុត្តិកា (Yuttika) - ល្បែងសិក្សាច្បាប់កម្ពុជា និងតាមដានវិសោធនកម្ម"
 publish_to: 'none'
 
-version: 1.6.0+11
+version: 1.6.1+12
 
 environment:
   sdk: ^3.14.4

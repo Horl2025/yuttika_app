@@ -18,13 +18,19 @@ class CodeInfo {
 
   final String folder;
 
+  /// ឈ្មោះរូបក្រប បើខុសពី id (ក្របមួយអាចមានច្បាប់ច្រើន)។
+  final String? _cover;
+
   const CodeInfo(
     this.id,
     this.title,
     this.subtitle,
     this.articleCount, {
     this.folder = 'codes',
+    this._cover,
   });
+
+  String get cover => _cover ?? id;
 
   String get asset => 'data/$folder/$id.json';
 }
@@ -197,6 +203,9 @@ class LawCard extends StatelessWidget {
   final String footer;
   final Color footerColor;
 
+  /// រូបក្របសៀវភៅពិតក្នុង assets/covers។ បើគ្មាន ប្រើរូបតំណាង។
+  final String? cover;
+
   /// កាតតូចសម្រាប់ច្បាប់ដែលមានតែតំណ PDF។
   final bool isLink;
   final VoidCallback onTap;
@@ -208,6 +217,7 @@ class LawCard extends StatelessWidget {
     this.subtitle,
     required this.footer,
     this.footerColor = AppColors.inkSoft,
+    this.cover,
     this.isLink = false,
     required this.onTap,
   });
@@ -219,24 +229,27 @@ class LawCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            height: isLink ? 44 : 84,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            color: isLink ? style.tint : style.color,
-            child: isLink
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Icon(style.icon, color: style.color, size: 24),
-                      Icon(
-                        Icons.open_in_new_rounded,
-                        color: style.color,
-                        size: 18,
-                      ),
-                    ],
-                  )
-                : Icon(style.icon, color: Colors.white, size: 44),
-          ),
+          if (cover != null)
+            _buildCover()
+          else
+            Container(
+              height: isLink ? 44 : 84,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              color: isLink ? style.tint : style.color,
+              child: isLink
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Icon(style.icon, color: style.color, size: 24),
+                        Icon(
+                          Icons.open_in_new_rounded,
+                          color: style.color,
+                          size: 18,
+                        ),
+                      ],
+                    )
+                  : Icon(style.icon, color: Colors.white, size: 44),
+            ),
           Expanded(
             child: Padding(
               padding: const EdgeInsets.all(12),
@@ -275,6 +288,42 @@ class LawCard extends StatelessWidget {
       ),
     ),
   );
+
+  Widget _buildCover() => Container(
+    height: isLink ? 172 : 204,
+    color: style.tint,
+    padding: const EdgeInsets.all(12),
+    child: Stack(
+      alignment: Alignment.center,
+      children: [
+        DecoratedBox(
+          decoration: const BoxDecoration(
+            boxShadow: [
+              BoxShadow(
+                color: Color(0x40000000),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Image.asset(
+            'assets/covers/$cover.jpg',
+            fit: BoxFit.contain,
+            excludeFromSemantics: true,
+          ),
+        ),
+        if (isLink)
+          Align(
+            alignment: Alignment.topRight,
+            child: Icon(
+              Icons.open_in_new_rounded,
+              color: style.color,
+              size: 18,
+            ),
+          ),
+      ],
+    ),
+  );
 }
 
 /// ក្រឡាកាតក្រម ឬច្បាប់ដែលអានអត្ថបទពេញបាន។
@@ -297,6 +346,7 @@ class CodeCardGrid extends StatelessWidget {
                   style: CategoryStyle.of(info.title),
                   title: info.title,
                   subtitle: info.subtitle,
+                  cover: info.cover,
                   footer: '${khmerNumber(info.articleCount)} មាត្រា',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

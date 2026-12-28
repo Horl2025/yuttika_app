@@ -180,12 +180,8 @@ void main() {
 
   testWidgets('finds a law by name and opens its text', (tester) async {
     await _pumpApp(tester, _offline());
-    await tester.tap(find.text('ក្រម'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('បញ្ជីច្បាប់កម្ពុជា'));
-    await tester.pumpAndSettle();
     await tester.runAsync(() async {
-      await tester.tap(find.text('បញ្ជីច្បាប់កម្ពុជា'));
+      await tester.tap(find.text('ច្បាប់'));
       await tester.pump();
       await Future<void>.delayed(const Duration(milliseconds: 500));
     });

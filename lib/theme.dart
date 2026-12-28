@@ -71,6 +71,39 @@ class CategoryStyle {
       Color(0xFFF7EBCB),
       Icons.manage_search_rounded,
     ),
+    'រដ្ឋធម្មនុញ្ញនៃព្រះរាជាណាចក្រកម្ពុជា': CategoryStyle(
+      Color(0xFFB3243F),
+      Color(0xFFFCE5EA),
+      Icons.account_balance_rounded,
+    ),
+    'ច្បាប់ស្ដីពីការបង្ក្រាបអំពើជួញដូរមនុស្ស និងអំពើធ្វើអាជីវកម្មផ្លូវភេទ':
+        CategoryStyle(
+          Color(0xFF9C2A2A),
+          Color(0xFFFBE6E3),
+          Icons.shield_rounded,
+        ),
+    'ច្បាប់ស្ដីពីគ្រឹះស្ថានធនាគារ និងហិរញ្ញវត្ថុ': CategoryStyle(
+      Color(0xFF0B7A6C),
+      Color(0xFFDDF4F0),
+      Icons.savings_rounded,
+    ),
+    'ច្បាប់ស្ដីពីឧបករណ៍អាចជួញដូរបាន និងប្រតិបត្តិការទូទាត់សងប្រាក់':
+        CategoryStyle(
+          Color(0xFF00687A),
+          Color(0xFFDCF1F5),
+          Icons.receipt_long_rounded,
+        ),
+    'ច្បាប់ស្ដីពីការបង្ការ និងការប្រយុទ្ធទប់ស្កាត់ការរីករាលដាលមេរោគអេដស៍/ជំងឺអេដស៍':
+        CategoryStyle(
+          Color(0xFF6B3FA0),
+          Color(0xFFF0E7FA),
+          Icons.health_and_safety_rounded,
+        ),
+    'ច្បាប់ស្ដីពីជីវសុវត្ថិភាព': CategoryStyle(
+      Color(0xFF1B6E3C),
+      Color(0xFFE1F3E7),
+      Icons.eco_rounded,
+    ),
   };
 
   // ប្រភេទថ្មីពី feed ដែលមិនទាន់មានពណ៌ ប្រើពណ៌ខៀវ

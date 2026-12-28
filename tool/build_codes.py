@@ -83,7 +83,7 @@ def read_spans(pdf, first, last):
                         # Limon ប្រើ µ (U+00B5) ប៉ុន្តែ PDF ខ្លះឱ្យជា μ (U+03BC)
                         "text": text.replace("\xa0", " ").replace("\u03bc", "\u00b5"),
                     })
-    legacy = [s for s in spans if s["font"].startswith(("Limon", "Lmn"))]
+    legacy = [s for s in spans if s["font"].startswith(("Limon", "Lmn", "CHHAY"))]
     result = subprocess.run(
         ["node", str(ROOT / "tool/limon_to_unicode.mjs")],
         input=json.dumps([s["text"] for s in legacy]),

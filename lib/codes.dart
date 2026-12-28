@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'theme.dart';
 
-/// ក្រមដែលវេចខ្ចប់ក្នុងកម្មវិធី។ ឯកសារបង្កើតដោយ tool/build_codes.py។
+/// ក្រម ឬច្បាប់ដែលវេចខ្ចប់ក្នុងកម្មវិធី។ ឯកសារបង្កើតដោយ tool/build_codes.py និង tool/build_laws.py។
 /// articleCount មិនរាប់មាត្រាស្ទួនដែលបន្ថែមដោយវិសោធនកម្ម។
 class CodeInfo {
   final String id;
@@ -15,9 +15,17 @@ class CodeInfo {
   final String subtitle;
   final int articleCount;
 
-  const CodeInfo(this.id, this.title, this.subtitle, this.articleCount);
+  final String folder;
 
-  String get asset => 'data/codes/$id.json';
+  const CodeInfo(
+    this.id,
+    this.title,
+    this.subtitle,
+    this.articleCount, {
+    this.folder = 'codes',
+  });
+
+  String get asset => 'data/$folder/$id.json';
 }
 
 const List<CodeInfo> kCodes = [
@@ -148,7 +156,7 @@ String normalizeKhmer(String text) => text
       (m) => String.fromCharCode(0x17e0 + int.parse(m[0]!)),
     );
 
-String _khmerNumber(int n) => normalizeKhmer('$n');
+String khmerNumber(int n) => normalizeKhmer('$n');
 
 final Map<String, Future<LawCode>> _cache = {};
 
@@ -156,14 +164,14 @@ Future<LawCode> _loadCode(CodeInfo info) => _cache[info.id] ??= rootBundle
     .loadString(info.asset, cache: false)
     .then(LawCode.parse);
 
-EdgeInsets _pagePadding(double width) {
+EdgeInsets pagePadding(double width) {
   final side = math.max(16.0, (width - 720) / 2);
   return EdgeInsets.fromLTRB(side, 16, side, 28);
 }
 
-/// បញ្ជីក្រម សម្រាប់ផ្ទាំង «ក្រម»។
-List<Widget> buildCodeCards(BuildContext context) => [
-  for (final info in kCodes)
+/// បណ្ណក្រម ឬច្បាប់ដែលអានអត្ថបទពេញបាន។
+List<Widget> buildCodeCards(BuildContext context, List<CodeInfo> infos) => [
+  for (final info in infos)
     Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Card(
@@ -201,7 +209,7 @@ List<Widget> buildCodeCards(BuildContext context) => [
                         Text(info.subtitle),
                         const SizedBox(height: 4),
                         Text(
-                          '${_khmerNumber(info.articleCount)} មាត្រា',
+                          '${khmerNumber(info.articleCount)} មាត្រា',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.inkSoft,
@@ -226,7 +234,7 @@ List<Widget> buildCodeCards(BuildContext context) => [
     ),
 ];
 
-AppBar _codeAppBar(String title, Color color) => AppBar(
+AppBar codeAppBar(String title, Color color) => AppBar(
   backgroundColor: color,
   toolbarHeight: 64,
   titleSpacing: 0,
@@ -306,13 +314,13 @@ class _CodeScreenState extends State<CodeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: _codeAppBar(widget.info.title, _style.color),
+      appBar: codeAppBar(widget.info.title, _style.color),
       body: FutureBuilder(
         future: _code,
         builder: (context, snapshot) {
           final code = snapshot.data;
           if (snapshot.hasError) {
-            return const Center(child: Text('មិនអាចបើកក្រមនេះបានទេ។'));
+            return const Center(child: Text('មិនអាចបើកឯកសារនេះបានទេ។'));
           }
           if (code == null) {
             return const Center(child: CircularProgressIndicator());
@@ -324,7 +332,7 @@ class _CodeScreenState extends State<CodeScreen> {
               : _rows(code);
           return LayoutBuilder(
             builder: (context, constraints) => ListView.builder(
-              padding: _pagePadding(constraints.maxWidth),
+              padding: pagePadding(constraints.maxWidth),
               itemCount: rows.length + 1,
               itemBuilder: (context, i) {
                 if (i == 0) {
@@ -368,7 +376,7 @@ class _CodeScreenState extends State<CodeScreen> {
             Text(
               hitCount == 0
                   ? 'រកមិនឃើញមាត្រាដែលត្រូវនឹងពាក្យស្វែងរកទេ។'
-                  : 'ឃើញ ${_khmerNumber(hitCount)} មាត្រា',
+                  : 'ឃើញ ${khmerNumber(hitCount)} មាត្រា',
               style: const TextStyle(fontWeight: FontWeight.bold),
             )
           else
@@ -430,15 +438,17 @@ class _CodeScreenState extends State<CodeScreen> {
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                article.title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  height: 1.6,
-                  color: AppColors.ink,
+              if (article.title.isNotEmpty)
+                Text(
+                  article.title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    height: 1.6,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              if (showSnippet)
+              // ច្បាប់ភាគច្រើនគ្មានចំណងជើងមាត្រា ដូច្នេះបង្ហាញដើមអត្ថបទជំនួស
+              if (showSnippet || article.title.isEmpty)
                 Text(
                   article.paragraphs.first,
                   maxLines: 2,
@@ -492,7 +502,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
   Future<void> _copy() async {
     final article = widget.code.articles[_index];
     final text = [
-      '${widget.code.title} ${article.heading}៖ ${article.title}',
+      '${widget.code.title} ${article.heading}៖ ${article.title}'.trim(),
       ...article.paragraphs,
     ].join('\n').replaceAll('\u200b', '');
     await Clipboard.setData(ClipboardData(text: text));
@@ -516,7 +526,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
   Widget build(BuildContext context) {
     final last = widget.code.articles.length - 1;
     return Scaffold(
-      appBar: _codeAppBar(widget.code.title, widget.style.color),
+      appBar: codeAppBar(widget.code.title, widget.style.color),
       body: PageView.builder(
         controller: _pages,
         itemCount: widget.code.articles.length,
@@ -559,7 +569,7 @@ class _ArticleScreenState extends State<ArticleScreen> {
     final path = widget.code.pathOf(index);
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
-        padding: _pagePadding(constraints.maxWidth),
+        padding: pagePadding(constraints.maxWidth),
         child: SelectionArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -583,14 +593,15 @@ class _ArticleScreenState extends State<ArticleScreen> {
                   color: widget.style.color,
                 ),
               ),
-              Text(
-                article.title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.7,
-                  fontWeight: FontWeight.bold,
+              if (article.title.isNotEmpty)
+                Text(
+                  article.title,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    height: 1.7,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              ),
               if (article.note != null)
                 Container(
                   margin: const EdgeInsets.only(top: 10),

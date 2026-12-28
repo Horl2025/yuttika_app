@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'codes.dart';
+import 'laws.dart';
 import 'theme.dart';
 
 // តំណទៅឯកសារ data/laws_feed.json។ Repository ត្រូវតែជាសាធារណៈ (Public)។
@@ -443,7 +444,10 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
               children: [
                 _buildTab([
                   _buildHeading('ក្រមធំៗរបស់កម្ពុជា'),
-                  ...buildCodeCards(context),
+                  ...buildCodeCards(context, kCodes),
+                  const SizedBox(height: 10),
+                  _buildHeading('ច្បាប់ផ្សេងៗ'),
+                  buildLawsCard(context),
                 ]),
                 _buildTab(_buildQuizTab()),
                 _buildTab(_buildAmendmentsTab()),

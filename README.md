@@ -67,3 +67,14 @@ GitHub Actions ដំណើរការ `backend/watcher.py` រាល់ថ្�
 
 `https://yuttika.vercel.app` (Vercel project `yuttika`) បង្ហាញទំព័រ `site/` និងកម្មវិធីនៅ `/play/`។
 Workflow `Build web version` បង្កើតវាទៅក្នុង branch `web` រាល់ពេលកូដក្នុង `main` ប្ដូរ។
+
+## រូបក្របសៀវភៅ
+
+`assets/covers/<ឈ្មោះ>.jpg` ជារូបក្រប ឬទំព័រចំណងជើងនៃច្បាប់ដែលបានបោះពុម្ព យកពី <https://library.ncdd.gov.kh/detail/><លេខ>៖
+
+- `penal` 417, `criminal_procedure` 15678, `civil_procedure` 15679, `constitution` 16801, `trafficking` 595,
+  `biosafety` 4279, `hiv` 7873 (ទំព័រចំណងជើង), `nbc` 7888 (សៀវភៅធនាគារជាតិ ដែលមានច្បាប់ធនាគារ និងឧបករណ៍អាចជួញដូរបាន)។
+- `civil`៖ ទំព័រចំណងជើងក្នុង PDF របស់តុលាការកំពូល (`source_url` ក្នុង `data/codes/civil.json`)។
+- ឈ្មោះជាលេខ៖ លេខ NCDD នៃច្បាប់នោះ ហើយ `c` ក្នុង `data/laws/index.json` ចង្អុលទៅវា។
+
+ក្រឹត្យ និងច្បាប់ដែលស្កេនពីឯកសារចុះហត្ថលេខា គ្មានក្របសៀវភៅទេ ដូច្នេះប្រើរូបតំណាងតាមវិស័យ។

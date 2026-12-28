@@ -30,6 +30,7 @@ const List<CodeInfo> kLaws = [
     'ឆ្នាំ ១៩៩៩',
     76,
     folder: 'laws',
+    cover: 'nbc',
   ),
   CodeInfo(
     'negotiable_instruments',
@@ -37,6 +38,7 @@ const List<CodeInfo> kLaws = [
     'មូលប្បទានប័ត្រ និងរូបិយាណត្តិ ឆ្នាំ ២០០៥',
     234,
     folder: 'laws',
+    cover: 'nbc',
   ),
   CodeInfo(
     'hiv',
@@ -63,9 +65,12 @@ class LawLink {
 
   /// ឆ្នាំនៃច្បាប់ថ្មីជាងលើប្រធានបទដដែល បើស្គាល់។
   final String? newer;
+
+  /// ឈ្មោះរូបក្របក្នុង assets/covers បើមានក្របសៀវភៅពិត។
+  final String? cover;
   late final String _searchText = normalizeKhmer('$title $year');
 
-  LawLink(this.title, this.year, this.field, this.url, this.newer);
+  LawLink(this.title, this.year, this.field, this.url, this.newer, this.cover);
 
   static List<LawLink> parseAll(String rawJson) => [
     for (final l in (jsonDecode(rawJson) as List).cast<Map<String, dynamic>>())
@@ -75,6 +80,7 @@ class LawLink {
         l['f'] as String,
         l['u'] as String,
         l['newer'] as String?,
+        l['c'] as String?,
       ),
   ];
 }
@@ -247,6 +253,7 @@ class _LawsTabState extends State<LawsTab> {
   Widget _buildLink(LawLink law) => LawCard(
     style: CategoryStyle.of(law.field),
     title: law.title,
+    cover: law.cover,
     footer: [
       'ឆ្នាំ ${law.year}',
       if (_field == _all) law.field,

@@ -178,6 +178,23 @@ void main() {
     }
   });
 
+  test('every cover image exists and is used', () {
+    final links = LawLink.parseAll(
+      File('data/laws/index.json').readAsStringSync(),
+    );
+    expect(
+      {
+        for (final info in [...kCodes, ...kLaws]) '${info.cover}.jpg',
+        for (final l in links)
+          if (l.cover != null) '${l.cover}.jpg',
+      },
+      {
+        for (final f in Directory('assets/covers').listSync())
+          f.uri.pathSegments.last,
+      },
+    );
+  });
+
   testWidgets('finds a law by name and opens its text', (tester) async {
     await _pumpApp(tester, _offline());
     await tester.runAsync(() async {

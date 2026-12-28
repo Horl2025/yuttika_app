@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -169,70 +170,146 @@ EdgeInsets pagePadding(double width) {
   return EdgeInsets.fromLTRB(side, 16, side, 28);
 }
 
-/// បណ្ណក្រម ឬច្បាប់ដែលអានអត្ថបទពេញបាន។
-List<Widget> buildCodeCards(BuildContext context, List<CodeInfo> infos) => [
-  for (final info in infos)
-    Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Card(
-        child: InkWell(
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => CodeScreen(info: info)),
+/// ចំនួនកាតក្នុងមួយជួរ៖ ២ លើទូរសព្ទ, ៣ លើអេក្រង់ធំ។
+int cardColumns(double width) => width >= 640 ? 3 : 2;
+
+/// កាតមួយជួរ កម្ពស់ស្មើគ្នា។ ជួរមិនពេញទុកកន្លែងទំនេរ។
+Widget buildCardRow(List<Widget> cards, int columns) => Padding(
+  padding: const EdgeInsets.only(bottom: 12),
+  child: IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < columns; i++) ...[
+          if (i > 0) const SizedBox(width: 12),
+          Expanded(child: i < cards.length ? cards[i] : const SizedBox()),
+        ],
+      ],
+    ),
+  ),
+);
+
+/// កាតក្រម ឬច្បាប់៖ រូបតំណាងលើផ្ទៃពណ៌ ហើយចំណងជើងនៅខាងក្រោម។
+class LawCard extends StatelessWidget {
+  final CategoryStyle style;
+  final String title;
+  final String? subtitle;
+  final String footer;
+  final Color footerColor;
+
+  /// កាតតូចសម្រាប់ច្បាប់ដែលមានតែតំណ PDF។
+  final bool isLink;
+  final VoidCallback onTap;
+
+  const LawCard({
+    super.key,
+    required this.style,
+    required this.title,
+    this.subtitle,
+    required this.footer,
+    this.footerColor = AppColors.inkSoft,
+    this.isLink = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: InkWell(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            height: isLink ? 44 : 84,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            color: isLink ? style.tint : style.color,
+            child: isLink
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Icon(style.icon, color: style.color, size: 24),
+                      Icon(
+                        Icons.open_in_new_rounded,
+                        color: style.color,
+                        size: 18,
+                      ),
+                    ],
+                  )
+                : Icon(style.icon, color: Colors.white, size: 44),
           ),
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  width: 76,
-                  color: CategoryStyle.of(info.title).color,
-                  child: Icon(
-                    CategoryStyle.of(info.title).icon,
-                    color: Colors.white,
-                    size: 36,
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: isLink ? 14 : 16,
+                      height: 1.6,
+                      fontWeight: isLink ? null : FontWeight.bold,
+                      color: isLink ? AppColors.ink : style.color,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          info.title,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: CategoryStyle.of(info.title).color,
-                          ),
-                        ),
-                        Text(info.subtitle),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${khmerNumber(info.articleCount)} មាត្រា',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: AppColors.inkSoft,
-                          ),
-                        ),
-                      ],
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(fontSize: 14, height: 1.6),
+                    ),
+                  const SizedBox(height: 8),
+                  const Spacer(),
+                  Text(
+                    footer,
+                    style: TextStyle(
+                      fontSize: 13,
+                      height: 1.6,
+                      color: footerColor,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// ក្រឡាកាតក្រម ឬច្បាប់ដែលអានអត្ថបទពេញបាន។
+class CodeCardGrid extends StatelessWidget {
+  final List<CodeInfo> infos;
+
+  const CodeCardGrid(this.infos, {super.key});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // ៤ កាតត្រូវជា ២×២ ជានិច្ច កុំឱ្យសល់មួយឯកោ
+      final columns = infos.length == 4 ? 2 : cardColumns(constraints.maxWidth);
+      return Column(
+        children: [
+          for (final row in infos.slices(columns))
+            buildCardRow([
+              for (final info in row)
+                LawCard(
+                  style: CategoryStyle.of(info.title),
+                  title: info.title,
+                  subtitle: info.subtitle,
+                  footer: '${khmerNumber(info.articleCount)} មាត្រា',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => CodeScreen(info: info),
                     ),
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.inkSoft,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
-];
+            ], columns),
+        ],
+      );
+    },
+  );
+}
 
 AppBar codeAppBar(String title, Color color) => AppBar(
   backgroundColor: color,

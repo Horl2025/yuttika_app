@@ -104,6 +104,62 @@ class CategoryStyle {
       Color(0xFFE1F3E7),
       Icons.eco_rounded,
     ),
+    // វិស័យក្នុងបញ្ជីច្បាប់ (data/laws/index.json)
+    'ស្ថាប័នរដ្ឋ និងរដ្ឋបាល': CategoryStyle(
+      Color(0xFFB3243F),
+      Color(0xFFFCE5EA),
+      Icons.account_balance_rounded,
+    ),
+    'យុត្តិធម៌ និងព្រហ្មទណ្ឌ': CategoryStyle(
+      Color(0xFF9C2A2A),
+      Color(0xFFFBE6E3),
+      Icons.gavel_rounded,
+    ),
+    'ការបោះឆ្នោត និងគណបក្ស': CategoryStyle(
+      Color(0xFF6B3FA0),
+      Color(0xFFF0E7FA),
+      Icons.how_to_vote_rounded,
+    ),
+    'ការងារ និងសង្គម': CategoryStyle(
+      Color(0xFFB84E00),
+      Color(0xFFFFEBD9),
+      Icons.engineering_rounded,
+    ),
+    'ពាណិជ្ជកម្ម និងកម្មសិទ្ធិបញ្ញា': CategoryStyle(
+      Color(0xFF0B7A6C),
+      Color(0xFFDDF4F0),
+      Icons.storefront_rounded,
+    ),
+    'ហិរញ្ញវត្ថុ ធនាគារ និងពន្ធ': CategoryStyle(
+      Color(0xFF5A4300),
+      Color(0xFFF7EBCB),
+      Icons.payments_rounded,
+    ),
+    'ដីធ្លី សំណង់ និងបរិស្ថាន': CategoryStyle(
+      Color(0xFF1B6E3C),
+      Color(0xFFE1F3E7),
+      Icons.landscape_rounded,
+    ),
+    'ដឹកជញ្ជូន ថាមពល និងទូរគមន៍': CategoryStyle(
+      Color(0xFF00687A),
+      Color(0xFFDCF1F5),
+      Icons.local_shipping_rounded,
+    ),
+    'សុខាភិបាល': CategoryStyle(
+      Color(0xFF9B2C6B),
+      Color(0xFFFBE4F1),
+      Icons.health_and_safety_rounded,
+    ),
+    'ថវិកាប្រចាំឆ្នាំ': CategoryStyle(
+      Color(0xFF44546A),
+      Color(0xFFE8ECF2),
+      Icons.calculate_rounded,
+    ),
+    'សន្ធិសញ្ញា និងការអនុម័តយល់ព្រម': CategoryStyle(
+      Color(0xFF143CA0),
+      Color(0xFFE3EBFC),
+      Icons.handshake_rounded,
+    ),
   };
 
   // ប្រភេទថ្មីពី feed ដែលមិនទាន់មានពណ៌ ប្រើពណ៌ខៀវ

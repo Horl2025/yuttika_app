@@ -201,6 +201,17 @@ void main() {
     expect(find.textContaining('អំពីអធិបតេយ្យ'), findsOneWidget);
   });
 
+  testWidgets('shows the codes as cards side by side', (tester) async {
+    await _pumpApp(tester, _offline());
+    await tester.tap(find.text('ក្រម'));
+    await tester.pumpAndSettle();
+    final cards = find.byType(LawCard);
+    expect(cards, findsNWidgets(kCodes.length));
+    expect(tester.getRect(cards.at(0)).top, tester.getRect(cards.at(1)).top);
+    expect(tester.getSize(cards.at(0)), tester.getSize(cards.at(1)));
+    expect(tester.takeException(), isNull);
+  });
+
   test('search accepts Latin digits and other spellings', () {
     final code = LawCode.parse(
       File('data/codes/penal.json').readAsStringSync(),

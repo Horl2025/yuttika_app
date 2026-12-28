@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -147,7 +148,7 @@ class _LawsTabState extends State<LawsTab> {
           const SizedBox(height: 16),
           if (full.isNotEmpty) ...[
             _buildHeading('អានអត្ថបទពេញ (ប្រើ Offline បាន)'),
-            ...buildCodeCards(context, full),
+            CodeCardGrid(full),
             const SizedBox(height: 8),
           ],
           _buildHeading('ឯកសារ PDF ផ្លូវការ (${khmerNumber(links.length)})'),
@@ -165,16 +166,25 @@ class _LawsTabState extends State<LawsTab> {
           ),
         ];
         return LayoutBuilder(
-          builder: (context, constraints) => ListView.builder(
-            padding: pagePadding(constraints.maxWidth),
-            itemCount: links.length + 1,
-            itemBuilder: (context, i) => i == 0
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: top,
-                  )
-                : _buildLink(links[i - 1]),
-          ),
+          builder: (context, constraints) {
+            final padding = pagePadding(constraints.maxWidth);
+            final columns = cardColumns(
+              constraints.maxWidth - padding.horizontal,
+            );
+            final rows = links.slices(columns).toList();
+            return ListView.builder(
+              padding: padding,
+              itemCount: rows.length + 1,
+              itemBuilder: (context, i) => i == 0
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: top,
+                    )
+                  : buildCardRow([
+                      for (final law in rows[i - 1]) _buildLink(law),
+                    ], columns),
+            );
+          },
         );
       },
     );
@@ -234,34 +244,16 @@ class _LawsTabState extends State<LawsTab> {
     ),
   );
 
-  Widget _buildLink(LawLink law) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Card(
-      child: ListTile(
-        onTap: () => _open(law),
-        title: Text(
-          law.title,
-          style: const TextStyle(fontSize: 15, height: 1.7),
-        ),
-        subtitle: Text(
-          [
-            'ឆ្នាំ ${law.year}',
-            if (_field == _all) law.field,
-            if (law.newer != null)
-              'មានច្បាប់ថ្មីជាងលើប្រធានបទនេះ (${law.newer})',
-          ].join(' · '),
-          style: TextStyle(
-            fontSize: 13,
-            height: 1.6,
-            color: law.newer == null ? AppColors.inkSoft : AppColors.goldInk,
-          ),
-        ),
-        trailing: const Icon(
-          Icons.open_in_new_rounded,
-          size: 20,
-          color: AppColors.royal,
-        ),
-      ),
-    ),
+  Widget _buildLink(LawLink law) => LawCard(
+    style: CategoryStyle.of(law.field),
+    title: law.title,
+    footer: [
+      'ឆ្នាំ ${law.year}',
+      if (_field == _all) law.field,
+      if (law.newer != null) 'មានច្បាប់ថ្មីជាងលើប្រធានបទនេះ (${law.newer})',
+    ].join(' · '),
+    footerColor: law.newer == null ? AppColors.inkSoft : AppColors.goldInk,
+    isLink: true,
+    onTap: () => _open(law),
   );
 }

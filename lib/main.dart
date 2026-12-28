@@ -445,7 +445,7 @@ class _YuttikaHomeShellState extends State<YuttikaHomeShell> {
               children: [
                 _buildTab([
                   _buildHeading('ក្រមធំៗរបស់កម្ពុជា'),
-                  ...buildCodeCards(context, kCodes),
+                  const CodeCardGrid(kCodes),
                 ]),
                 // បញ្ជីច្បាប់ផ្ទុកតែពេលបើកផ្ទាំងនេះលើកដំបូង
                 _lawsOpened ? const LawsTab() : const SizedBox.shrink(),

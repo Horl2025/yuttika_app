@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yuttika_app/codes.dart';
+import 'package:yuttika_app/laws.dart';
 import 'package:yuttika_app/main.dart';
 
 final _bundled = File('data/laws_feed.json').readAsStringSync();
@@ -125,7 +126,7 @@ void main() {
     expect(find.text('មុនវិសោធនកម្ម'), findsOneWidget);
   });
 
-  for (final info in kCodes) {
+  for (final info in [...kCodes, ...kLaws]) {
     test('${info.id} has every article once, in order, with text', () {
       final code = LawCode.parse(File(info.asset).readAsStringSync());
       final numbers = [
@@ -136,16 +137,73 @@ void main() {
         for (var n = 1; n <= info.articleCount; n++) normalizeKhmer('$n'),
       ]);
       for (final a in code.articles) {
-        expect(a.title, isNotEmpty, reason: a.heading);
+        // ក្រៅពីក្រម ច្បាប់ភាគច្រើនគ្មានចំណងជើងមាត្រា
+        if (info.folder == 'codes') {
+          expect(a.title, isNotEmpty, reason: a.heading);
+        }
         expect(a.paragraphs, isNotEmpty, reason: a.heading);
         // អក្សរឡាតាំងដែលនៅសល់ មានន័យថាការបម្លែងពី Limon មិនពេញលេញ
-        final text = '${a.title} ${a.paragraphs.join(' ')}';
+        // (SDR ជាអក្សរកាត់ដែលមានក្នុងច្បាប់ធនាគារពិតៗ)
+        final text = '${a.title} ${a.paragraphs.join(' ')}'.replaceAll(
+          '(SDR)',
+          '',
+        );
         expect(text, isNot(matches('[A-Za-z]')), reason: a.heading);
       }
       expect(code.sections.first.start, 0);
       expect(code.sections.last.start, lessThan(code.articles.length));
     });
   }
+
+  test('constitution carries the amendments', () {
+    final code = LawCode.parse(File(kLaws.first.asset).readAsStringSync());
+    CodeArticle article(String n) => code.articles[code.search(n).single];
+    expect(article('33').paragraphs.last, contains('ការដកសញ្ជាតិខ្មែរ'));
+    expect(article('125').paragraphs, hasLength(4));
+    expect(article('150').paragraphs.first, contains('រៀបចំការបោះឆ្នោត'));
+    expect(article('152').paragraphs.first, contains('ច្បាប់កំពូល'));
+    expect(code.pathOf(151).single.label, 'ជំពូកទី ១៦ ថ្មី(ពីរ)');
+  });
+
+  test('law links are complete and unique', () {
+    final links = LawLink.parseAll(
+      File('data/laws/index.json').readAsStringSync(),
+    );
+    expect({for (final l in links) l.url}, hasLength(links.length));
+    for (final l in links) {
+      expect(Uri.parse(l.url).host, endsWith('.gov.kh'), reason: l.title);
+      expect(l.title, isNot(matches('[a-z]')), reason: l.title);
+      expect(l.year, matches(r'^[០-៩]{4}$'), reason: l.title);
+      if (l.newer != null) expect(l.newer!.compareTo(l.year), greaterThan(0));
+    }
+  });
+
+  testWidgets('finds a law by name and opens its text', (tester) async {
+    await _pumpApp(tester, _offline());
+    await tester.tap(find.text('ក្រម'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('បញ្ជីច្បាប់កម្ពុជា'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('បញ្ជីច្បាប់កម្ពុជា'));
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'ជលផល');
+    await tester.pumpAndSettle();
+    expect(find.text('ច្បាប់ស្ដីពីជលផល'), findsWidgets);
+    expect(find.textContaining('មានច្បាប់ថ្មីជាង'), findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'រដ្ឋធម្មនុញ្ញនៃ');
+    await tester.pumpAndSettle();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('រដ្ឋធម្មនុញ្ញនៃព្រះរាជាណាចក្រកម្ពុជា').first);
+      await tester.pump();
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    });
+    await tester.pumpAndSettle();
+    expect(find.textContaining('អំពីអធិបតេយ្យ'), findsOneWidget);
+  });
 
   test('search accepts Latin digits and other spellings', () {
     final code = LawCode.parse(
